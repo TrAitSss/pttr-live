@@ -1,0 +1,25 @@
+# ===== 通用（2026-12-02 补充）=====
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+node_modules/
+.next/
+out/
+dist/
+build/
+*.log
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+*.sqlite
+*.zip
+.DS_Store
+.vscode/
+.idea/
+*.db-shm
+*.db-wal
+*.parquet
+*.tar.gz

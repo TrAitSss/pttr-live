@@ -1,0 +1,75 @@
+{
+  "default_rules_enabled": true,
+  "custom_rules": [],
+  "danmaku": {
+    "enabled": true,
+    "threshold": 30,
+    "spawn": 1
+  },
+  "keyword": {
+    "enabled": true,
+    "words": [
+      "召唤",
+      "刷怪"
+    ],
+    "cooldown": 60,
+    "spawn": 1
+  },
+  "like": {
+    "enabled": true,
+    "milestone": 500,
+    "spawn": 1,
+    "big_milestone": 2000,
+    "big_spawn": 5
+  },
+  "gift": {
+    "enabled": true,
+    "combo_window": 5,
+    "tiers": [
+      {
+        "id": "heart",
+        "name": "小心心",
+        "coin": 1,
+        "spawn": 1,
+        "img": "/gifts/heart.svg"
+      },
+      {
+        "id": "lollipop",
+        "name": "棒棒糖",
+        "coin": 10,
+        "spawn": 2,
+        "img": "/gifts/lollipop.svg"
+      },
+      {
+        "id": "car",
+        "name": "跑车",
+        "coin": 120,
+        "spawn": 4,
+        "img": "/gifts/car.svg"
+      },
+      {
+        "id": "rocket",
+        "name": "火箭",
+        "coin": 1000,
+        "spawn": 6,
+        "img": "/gifts/rocket.svg"
+      },
+      {
+        "id": "carnival",
+        "name": "嘉年华",
+        "coin": 3000,
+        "spawn": 10,
+        "img": "/gifts/carnival.svg"
+      }
+    ]
+  },
+  "caps": {
+    "per_request": 10,
+    "per_minute": 20,
+    "per_user_cooldown": 30
+  },
+  "queue": {
+    "max": 20,
+    "max_wait": 30
+  }
+}

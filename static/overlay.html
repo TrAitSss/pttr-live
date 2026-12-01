@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23c2255c'/%3E%3C/svg%3E">
+<title>血染小镇 · 互动叠加层</title>
+<style>
+  :root{
+    --gold:#ffd166; --red:#ff6b6b; --blue:#8ef0ff; --purple:#c9b6ff;
+  }
+  *{box-sizing:border-box}
+  html,body{
+    margin:0;width:100%;height:100%;overflow:hidden;background:transparent;
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;color:#fff;
+    -webkit-font-smoothing:antialiased;
+  }
+  body.edit{background:#10151d}
+  .widget{position:absolute;pointer-events:none;touch-action:none}
+
+  #guide{
+    left:1.5%;top:4%;width:27rem;
+    background:linear-gradient(165deg,rgba(26,20,14,.92),rgba(9,11,16,.9));
+    border:1px solid rgba(255,209,102,.38);border-radius:1.15rem;
+    padding:.85rem 1rem .8rem;
+    box-shadow:0 .9rem 2.6rem rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.03);
+    backdrop-filter:blur(8px);
+  }
+  .g-head{display:flex;align-items:center;gap:.55rem;margin-bottom:.55rem}
+  .g-emblem{
+    width:1.9rem;height:1.9rem;border-radius:.55rem;display:grid;place-items:center;
+    font-size:1.05rem;background:linear-gradient(145deg,#3a151b,#6b1b25);
+    border:1px solid rgba(255,107,107,.5);box-shadow:0 0 .8rem rgba(255,107,107,.3);flex:none;
+  }
+  .g-title{font-size:1.18rem;font-weight:800;letter-spacing:.04em}
+  .g-rules{display:flex;flex-direction:column;gap:.16rem}
+  .rule-row{font-size:.95rem;color:#d8e0ec;display:flex;gap:.4rem;align-items:baseline;line-height:1.55}
+  .rule-row .ico{flex:none;width:1.15rem;text-align:center}
+  .rule-row b{color:var(--gold);font-weight:800}
+  .g-gifts{margin-top:.5rem;padding-top:.45rem;border-top:1px dashed rgba(255,255,255,.13)}
+  .gift-row{display:flex;align-items:center;gap:.5rem;padding:.16rem 0;font-size:.95rem}
+  .gift-row img{
+    width:1.8rem;height:1.8rem;border-radius:.45rem;object-fit:cover;flex:none;
+    border:1px solid rgba(255,255,255,.18);background:#0a0d13;
+  }
+  .g-name{font-weight:700;color:#fff;min-width:4.6rem}
+  .g-arrow{color:var(--gold);opacity:.75;font-weight:800}
+  .g-spawn{color:var(--gold);font-weight:800}
+  .g-foot{
+    margin-top:.55rem;padding-top:.45rem;border-top:1px dashed rgba(255,255,255,.13);
+    font-size:.8rem;color:#9aa7bb;letter-spacing:.02em;
+  }
+  .rule-row.custom{align-items:center}
+  .rule-row.custom img{
+    width:1.8rem;height:1.8rem;border-radius:.45rem;object-fit:cover;flex:none;
+    border:1px solid rgba(255,255,255,.18);background:#0a0d13;
+  }
+  .r-trigger{color:#fff;font-weight:700}
+  .r-arrow{color:#7f8ea3;margin:0 .2rem}
+  .r-effect{color:var(--gold);font-weight:800}
+  .rule-row .exp{
+    font-size:.6rem;color:#ffb3b3;border:1px solid rgba(255,107,107,.35);
+    background:rgba(255,107,107,.1);border-radius:.25rem;padding:0 .25rem;
+    margin-left:.3rem;vertical-align:middle;
+  }
+  .rule-row.more{font-size:.78rem;color:#8b98ab;padding-top:.2rem}
+
+  #progress{
+    left:1.5%;top:47%;width:22rem;
+    background:linear-gradient(165deg,rgba(16,20,28,.9),rgba(9,11,16,.88));
+    border:1px solid rgba(255,255,255,.16);border-radius:1rem;
+    padding:.6rem .85rem;box-shadow:0 .6rem 2rem rgba(0,0,0,.42);
+    backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:.4rem;
+  }
+  .p-row{display:flex;align-items:center;gap:.5rem;font-size:.82rem}
+  .p-label{flex:none;color:#cbd5e1;width:4.4rem}
+  .p-track{flex:1;height:.58rem;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+  .p-track i{display:block;height:100%;width:0;border-radius:999px;transition:width .35s ease;
+    background:linear-gradient(90deg,#ffd166,#ff9f1a)}
+  .p-row:last-child .p-track i{background:linear-gradient(90deg,#8ef0ff,#4dabf7)}
+  .p-num{flex:none;color:#9fb0c6;font-variant-numeric:tabular-nums;width:4.6rem;text-align:right}
+
+  #toasts{
+    left:1.5%;top:62%;width:48rem;height:34vh;
+    display:flex;flex-direction:column;justify-content:flex-end;gap:.42rem;overflow:hidden;
+  }
+  .toast{
+    display:flex;align-items:center;gap:.5rem;padding:.42rem .85rem;border-radius:999px;
+    background:rgba(9,12,18,.88);border:1px solid rgba(255,209,102,.45);
+    box-shadow:0 .35rem 1.2rem rgba(0,0,0,.45);width:fit-content;max-width:46rem;
+    font-size:1rem;font-weight:700;line-height:1.2;animation:tIn .22s ease-out;
+    backdrop-filter:blur(6px);
+  }
+  .t-img{
+    width:1.85rem;height:1.85rem;border-radius:.45rem;object-fit:cover;flex:none;
+    border:1px solid rgba(255,255,255,.2);background:#0a0d13;
+  }
+  .t-user{color:var(--blue);flex:none;max-width:10rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .t-reason{color:#c6d1e0;font-weight:500;font-size:.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .t-act{color:var(--gold);flex:none;margin-left:.1rem}
+  .toast.t-big{
+    background:linear-gradient(100deg,rgba(88,18,18,.94),rgba(32,10,10,.92));
+    border-color:rgba(255,107,107,.75);color:#ffe3e3;
+    box-shadow:0 0 1.4rem rgba(255,107,107,.35),0 .4rem 1.4rem rgba(0,0,0,.5);
+    animation:bigIn .3s ease-out;
+  }
+  .toast.t-big .t-act{color:#ffb3b3;font-size:1.05em}
+  .toast.t-drop{opacity:.68;border-color:rgba(255,255,255,.2)}
+  .toast.t-drop .t-act{color:#9aa7bb}
+  .toast.t-effect .t-act{color:var(--gold)}
+  .toast.t-effect{border-color:rgba(255,209,102,.5)}
+  .toast.t-info{border-color:rgba(177,151,252,.55)}
+  .toast.t-info .t-act{color:var(--purple)}
+  .toast.out{animation:tOut .35s ease-in forwards}
+
+  @keyframes tIn{from{opacity:0;transform:translateX(-.9rem) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes tOut{to{opacity:0;transform:translateX(-.6rem) scale(.97)}}
+  @keyframes bigIn{0%{opacity:0;transform:scale(.86)}60%{transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+
+  #editbar{
+    position:fixed;top:.9rem;left:50%;transform:translateX(-50%);z-index:99;display:none;
+    align-items:center;gap:.5rem;padding:.5rem .7rem;border-radius:.75rem;
+    background:rgba(8,10,15,.94);border:1px solid rgba(255,209,102,.4);
+    box-shadow:0 .5rem 1.6rem rgba(0,0,0,.5);font-size:.8rem;
+  }
+  body.edit #editbar{display:flex}
+  #editbar button{
+    background:#1a2230;border:1px solid #2a3648;color:#dbe4f0;border-radius:.45rem;
+    padding:.32rem .6rem;font-size:.78rem;cursor:pointer;font-family:inherit;
+  }
+  #editbar button.gold{background:linear-gradient(145deg,#ffd166,#f0a500);border-color:#f0a500;color:#1d1408;font-weight:700}
+  #editbar .tip{color:#93a1b6;font-size:.75rem}
+  body.edit #guide,body.edit #progress,body.edit #toasts{
+    outline:1px dashed rgba(255,209,102,.55);outline-offset:.25rem;
+    pointer-events:auto;cursor:grab;
+  }
+  body.edit #toasts{background:rgba(255,255,255,.02)}
+  body.edit .widget.dragging{cursor:grabbing;outline-color:rgba(255,209,102,.95)}
+  body.edit .widget::before{
+    content:attr(data-key);position:absolute;top:-1.35rem;left:0;
+    font-size:.66rem;color:#0c1017;background:rgba(255,209,102,.85);
+    padding:.05rem .4rem;border-radius:.3rem;letter-spacing:.05em;font-weight:700;
+  }
+</style>
+</head>
+<body>
+  <div id="guide" class="widget" data-key="guide">
+    <div class="g-head">
+      <span class="g-emblem">🩸</span>
+      <span class="g-title">血染小镇 · 互动玩法</span>
+    </div>
+    <div class="g-rules" id="g-rules"></div>
+    <div class="g-gifts" id="g-gifts"></div>
+    <div class="g-foot" id="g-foot">数量越多召唤越多 · 怪物头顶会挂你的名字</div>
+  </div>
+
+  <div id="progress" class="widget" data-key="progress">
+    <div class="p-row" id="row-danmaku">
+      <span class="p-label">💬 弹幕</span>
+      <div class="p-track"><i id="bar-danmaku"></i></div>
+      <span class="p-num" id="num-danmaku">0/30</span>
+    </div>
+    <div class="p-row" id="row-like">
+      <span class="p-label">👍 点赞</span>
+      <div class="p-track"><i id="bar-like"></i></div>
+      <span class="p-num" id="num-like">0/500</span>
+    </div>
+  </div>
+
+  <div id="toasts" class="widget" data-key="toasts"></div>
+
+  <div id="editbar">
+    <span class="tip">拖动卡片调位置 · 1920×1080 下调试</span>
+    <button id="eb-save" class="gold">保存布局</button>
+    <button id="eb-reset">重置</button>
+    <button id="eb-exit">退出编辑</button>
+  </div>
+
+<script>
+(function(){
+  var EDIT = new URLSearchParams(location.search).get('edit') === '1';
+  var DEFAULTS = {
+    guide:{x:1.5,y:4}, progress:{x:1.5,y:47}, toasts:{x:1.5,y:62}
+  };
+  var positions = JSON.parse(JSON.stringify(DEFAULTS));
+  var lastId = 0, firstLoad = true, cfgRev = -1, layRev = -1;
+  var dragging = null, giftMap = {};
+
+  function fit(){
+    document.documentElement.style.fontSize = Math.max(7, window.innerWidth / 100) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+
+  // ---------- 布局 ----------
+  function applyLayout(l, force){
+    if (!l || dragging) return;
+    if (!force && l.rev === layRev) return;
+    layRev = l.rev;
+    ['guide','progress','toasts'].forEach(function(k){
+      if (!l[k]) return;
+      positions[k] = {x:l[k].x, y:l[k].y};
+      var el = document.querySelector('[data-key="' + k + '"]');
+      el.style.left = l[k].x + '%';
+      el.style.top = l[k].y + '%';
+    });
+  }
+
+  function saveLayout(){
+    return fetch('/api/layout', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({layout:positions})
+    }).then(function(r){ return r.json(); }).then(function(s){
+      if (s && s.ok) layRev = s.layout_rev;
+    }).catch(function(){});
+  }
+
+  // ---------- 说明卡 ----------
+  function buildGuide(s){
+    var cfg = s.config;
+    var views = (s.rule_views || []).filter(function(r){ return r.enabled; });
+    var rules = [], gifts = [];
+
+    giftMap = {};
+    cfg.gift.tiers.forEach(function(t){ giftMap[t.id] = t.img; });
+
+    if (views.length) {
+      views.slice(0, 6).forEach(function(r){
+        var icon = '';
+        if (r.gift_id && giftMap[r.gift_id]) {
+          icon = '<img src="' + esc(giftMap[r.gift_id]) + '" alt="">';
+        }
+        rules.push('<div class="rule-row custom">' + icon +
+          '<span><span class="r-trigger">' + esc(r.trigger_text) + '</span>' +
+          '<span class="r-arrow">→</span>' +
+          '<span class="r-effect">' + esc(r.effect_text) + '</span>' +
+          (r.exp ? '<span class="exp">实验</span>' : '') +
+          '</span></div>');
+      });
+      if (views.length > 6) {
+        rules.push('<div class="rule-row more">还有 ' + (views.length - 6) + ' 条玩法 · 触发后照样生效</div>');
+      }
+      if (cfg.default_rules_enabled) {
+        rules.push('<div class="rule-row more">默认玩法也在生效</div>');
+      }
+    } else if (cfg.default_rules_enabled) {
+      if (cfg.danmaku.enabled) {
+        rules.push('<div class="rule-row"><span class="ico">💬</span><span>每 <b>' + cfg.danmaku.threshold +
+          '</b> 条弹幕 → 召唤 <b>' + cfg.danmaku.spawn + '</b> 只</span></div>');
+      }
+      if (cfg.like.enabled) {
+        rules.push('<div class="rule-row"><span class="ico">👍</span><span>每 <b>' + cfg.like.milestone +
+          '</b> 赞 → <b>' + cfg.like.spawn + '</b> 只 · ' + cfg.like.big_milestone + ' 赞怪潮 +<b>' +
+          cfg.like.big_spawn + '</b> 只</span></div>');
+      }
+      if (cfg.keyword.enabled && cfg.keyword.words.length) {
+        rules.push('<div class="rule-row"><span class="ico">⌨️</span><span>弹幕发「<b>' + esc(cfg.keyword.words[0]) +
+          '</b>」→ 每人 ' + cfg.keyword.cooldown + ' 秒 1 只</span></div>');
+      }
+      if (cfg.gift.enabled) {
+        cfg.gift.tiers.forEach(function(t){
+          gifts.push('<div class="gift-row">' +
+            '<img src="' + esc(t.img) + '" alt="">' +
+            '<span class="g-name">' + esc(t.name) + '</span>' +
+            '<span class="g-arrow">→</span>' +
+            '<span class="g-spawn">' + t.spawn + ' 只</span>' +
+            '</div>');
+        });
+      }
+    } else {
+      rules.push('<div class="rule-row more">主播还没配置玩法</div>');
+    }
+
+    document.getElementById('g-rules').innerHTML = rules.join('');
+    var gbox = document.getElementById('g-gifts');
+    gbox.innerHTML = gifts.join('');
+    gbox.style.display = gifts.length ? '' : 'none';
+    document.getElementById('g-foot').textContent = views.length
+      ? '自定义玩法 · 怪物头顶会挂你的名字'
+      : '数量越多召唤越多 · 怪物头顶会挂你的名字';
+  }
+
+  function updateProgress(s){
+    var p = s.overlay_progress;
+    var box = document.getElementById('progress');
+    if (!p) {
+      if (!EDIT) { box.style.display = 'none'; return; }
+      p = {danmaku:{cur:0, need:30}, like:{cur:0, need:500}};
+    }
+    box.style.display = 'flex';
+    var rowD = document.getElementById('row-danmaku');
+    var rowL = document.getElementById('row-like');
+    rowD.style.display = p.danmaku ? 'flex' : 'none';
+    rowL.style.display = p.like ? 'flex' : 'none';
+    if (p.danmaku) {
+      var dNeed = p.danmaku.need || 1;
+      document.getElementById('bar-danmaku').style.width =
+        Math.max(0, Math.min(100, p.danmaku.cur / dNeed * 100)) + '%';
+      document.getElementById('num-danmaku').textContent = p.danmaku.cur + '/' + dNeed;
+    }
+    if (p.like) {
+      var lNeed = p.like.need || 1;
+      document.getElementById('bar-like').style.width =
+        Math.max(0, Math.min(100, p.like.cur / lNeed * 100)) + '%';
+      document.getElementById('num-like').textContent = p.like.cur + '/' + lNeed;
+    }
+  }
+
+  // ---------- 飘屏 ----------
+  function toast(e){
+    var box = document.getElementById('toasts');
+    var el = document.createElement('div');
+    el.className = 'toast t-' + (e.type || 'info');
+    var img = '';
+    if (e.gift_id && giftMap[e.gift_id]) {
+      img = '<img class="t-img" src="' + esc(giftMap[e.gift_id]) + '" alt="">';
+    }
+    el.innerHTML = img +
+      '<span class="t-user">' + esc(e.user || '全场') + '</span>' +
+      '<span class="t-reason">' + esc(e.reason || '') + '</span>' +
+      '<span class="t-act">' + esc(e.msg || '') + '</span>';
+    box.appendChild(el);
+    while (box.children.length > 5) box.firstChild.remove();
+    var life = e.type === 'big' ? 9000 : (e.type === 'drop' ? 4500 : 6000);
+    setTimeout(function(){
+      el.classList.add('out');
+      setTimeout(function(){ el.remove(); }, 380);
+    }, life);
+  }
+  window.__pttrToast = toast; // 调试用：控制台手动触发示例飘屏
+
+  // ---------- 轮询 ----------
+  function poll(){
+    fetch('/api/state?since=' + lastId, {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(s){
+        if (!s || !s.ok) return;
+        if (s.config_rev !== cfgRev) {
+          cfgRev = s.config_rev;
+          buildGuide(s);
+        }
+        if (firstLoad) {
+          lastId = s.event_seq;
+          firstLoad = false;
+          applyLayout(s.layout, true);
+        } else {
+          (s.events || []).forEach(toast);
+          lastId = s.event_seq;
+        }
+        updateProgress(s);
+        applyLayout(s.layout, false);
+      })
+      .catch(function(){})
+      .then(function(){ setTimeout(poll, 700); });
+  }
+
+  // ---------- 编辑模式 ----------
+  if (EDIT) {
+    document.body.classList.add('edit');
+    document.querySelectorAll('.widget').forEach(function(el){
+      el.addEventListener('pointerdown', function(ev){
+        if (ev.target.closest('#editbar')) return;
+        var key = el.dataset.key;
+        dragging = {
+          key:key, el:el,
+          sx:ev.clientX, sy:ev.clientY,
+          ox:positions[key].x, oy:positions[key].y
+        };
+        el.classList.add('dragging');
+        try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+        ev.preventDefault();
+      });
+    });
+
+    window.addEventListener('pointermove', function(ev){
+      if (!dragging) return;
+      var dx = (ev.clientX - dragging.sx) / window.innerWidth * 100;
+      var dy = (ev.clientY - dragging.sy) / window.innerHeight * 100;
+      var x = Math.max(0, Math.min(98, dragging.ox + dx));
+      var y = Math.max(0, Math.min(98, dragging.oy + dy));
+      positions[dragging.key] = {x:x, y:y};
+      dragging.el.style.left = x + '%';
+      dragging.el.style.top = y + '%';
+    });
+
+    window.addEventListener('pointerup', function(){
+      if (!dragging) return;
+      dragging.el.classList.remove('dragging');
+      dragging = null;
+      saveLayout();
+    });
+
+    document.getElementById('eb-save').onclick = function(){
+      saveLayout().then(function(){
+        var btn = document.getElementById('eb-save');
+        btn.textContent = '已保存';
+        setTimeout(function(){ btn.textContent = '保存布局'; }, 1200);
+      });
+    };
+    document.getElementById('eb-reset').onclick = function(){
+      positions = JSON.parse(JSON.stringify(DEFAULTS));
+      ['guide','progress','toasts'].forEach(function(k){
+        var el = document.querySelector('[data-key="' + k + '"]');
+        el.style.left = positions[k].x + '%';
+        el.style.top = positions[k].y + '%';
+      });
+      saveLayout();
+    };
+    document.getElementById('eb-exit').onclick = function(){
+      window.location.href = '/overlay';
+    };
+  }
+
+  poll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23c2255c'/%3E%3C/svg%3E">
+<title>血染小镇 · 弹幕互动控制台</title>
+<style>
+  :root{
+    --bg:#0a0d13; --panel:#11161f; --panel2:#0d1219; --line:#1e2735;
+    --text:#e8edf5; --muted:#8b98ab; --gold:#ffd166; --red:#ff6b6b;
+    --green:#51cf66; --blue:#4dabf7; --purple:#b197fc; --orange:#ffa94d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:
+    radial-gradient(900px 500px at 15% -10%, rgba(255,209,102,.06), transparent 60%),
+    radial-gradient(800px 500px at 90% 0%, rgba(77,171,247,.05), transparent 55%),
+    var(--bg);
+    color:var(--text);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+    font-size:14px;}
+  button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+  button{cursor:pointer}
+  header{
+    position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;
+    padding:10px 20px;background:rgba(10,13,19,.88);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:210px}
+  .logo{
+    width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:20px;
+    background:linear-gradient(145deg,#2a1216,#5c1a22);border:1px solid rgba(255,107,107,.45);
+    box-shadow:0 0 18px rgba(255,107,107,.25);
+  }
+  .brand b{display:block;font-size:16px;letter-spacing:.5px}
+  .brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:1px}
+  .pills{display:flex;gap:8px;flex:1;flex-wrap:wrap}
+  .pill{
+    display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:12px;
+    white-space:nowrap;
+  }
+  .pill i{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+  .pill.ok{color:#b7f7c3;border-color:rgba(81,207,102,.35);background:rgba(81,207,102,.08)}
+  .pill.ok i{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .pill.bad{color:#ffc9c9;border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+  .pill.bad i{background:var(--red);box-shadow:0 0 8px var(--red)}
+  .pill.live{color:#ffe3a3;border-color:rgba(255,209,102,.4);background:rgba(255,209,102,.08)}
+  .pill.live i{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+  .hdr-actions{display:flex;gap:8px}
+  .btn{
+    border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 14px;
+    font-weight:700;transition:.15s;white-space:nowrap;
+  }
+  .btn:hover{transform:translateY(-1px);border-color:#33425a}
+  .btn.primary{background:linear-gradient(145deg,#ffd166,#f0a500);border-color:#f0a500;color:#20160a}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.danger{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.45);color:#ffb3b3}
+  .btn.danger:hover{background:rgba(255,107,107,.18)}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:6px 11px;font-size:13px;font-weight:600}
+  .mini{
+    border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:6px 10px;
+    font-size:12px;color:var(--muted)
+  }
+  .mini:hover{color:var(--text)}
+  .stats{
+    display:grid;grid-template-columns:repeat(5,1fr);gap:10px;
+    padding:14px 20px 0;max-width:1840px;margin:0 auto;
+  }
+  .stat{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+    border-radius:12px;padding:10px 14px;
+  }
+  .stat span{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+  .stat b{font-size:22px;letter-spacing:.5px}
+  .stat b em{font-style:normal;font-size:12px;color:var(--muted);margin-left:5px;font-weight:400}
+  main{
+    display:grid;grid-template-columns:330px minmax(430px,1fr) 390px;gap:12px;
+    padding:12px 20px 26px;max-width:1840px;margin:0 auto;align-items:start;
+  }
+  .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .card{
+    background:linear-gradient(180deg,rgba(19,25,35,.96),rgba(13,18,25,.96));
+    border:1px solid var(--line);border-radius:13px;padding:13px 14px;
+  }
+  .card h3{
+    margin:0 0 10px;font-size:13px;letter-spacing:1px;color:#c9d4e3;
+    display:flex;align-items:center;gap:8px;font-weight:700;
+  }
+  .card h3::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--gold)}
+  .card h3 .hint{margin-left:auto;font-weight:400;letter-spacing:0}
+  .hint{color:var(--muted);font-size:11px;line-height:1.6}
+  .fld{display:block;margin-bottom:10px}
+  .fld>span{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
+  .row{display:flex;gap:7px;align-items:center}
+  .row.wrap{flex-wrap:wrap;margin-top:9px}
+  input[type=text],input[type=number],select{
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    padding:7px 10px;outline:none;min-width:0;width:100%;transition:.15s;
+  }
+  input:focus,select:focus{border-color:rgba(255,209,102,.55);box-shadow:0 0 0 2px rgba(255,209,102,.1)}
+  input.num{width:64px;flex:none;text-align:center;padding:6px 4px}
+  .rule-line input.words{width:9.5rem;display:inline-block;padding:4px 8px;text-align:center}
+  .rule{
+    display:flex;gap:10px;padding:10px 0;border-top:1px dashed rgba(255,255,255,.06);
+  }
+  .rule:first-of-type{border-top:0;padding-top:2px}
+  .rule-body{flex:1;min-width:0}
+  .rule-title{font-weight:700;font-size:13px;margin-bottom:5px}
+  .rule-line{color:var(--muted);font-size:12.5px;line-height:2.1}
+  .rule-line b{color:var(--text)}
+  .switch{position:relative;display:inline-flex;width:38px;height:21px;flex:none;margin-top:1px}
+  .switch input{position:absolute;opacity:0;width:0;height:0}
+  .switch i{
+    position:absolute;inset:0;border-radius:999px;background:#232c3a;border:1px solid #2c3748;
+    transition:.2s;cursor:pointer;
+  }
+  .switch i::after{
+    content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;
+    background:#8494aa;transition:.2s;
+  }
+  .switch input:checked+i{background:rgba(255,209,102,.28);border-color:rgba(255,209,102,.6)}
+  .switch input:checked+i::after{left:19px;background:var(--gold);box-shadow:0 0 8px rgba(255,209,102,.6)}
+  .gift-row{
+    display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px dashed rgba(255,255,255,.06);
+  }
+  .gift-row:first-child{border-top:0}
+  .gimg{
+    width:42px;height:42px;flex:none;border-radius:10px;overflow:hidden;position:relative;
+    border:1px solid #2a3444;background:#0b1017;cursor:pointer;
+  }
+  .gimg img{width:100%;height:100%;object-fit:cover;display:block}
+  .gimg input[type=file]{display:none}
+  .gimg::after{
+    content:"换";position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.62);
+    color:#fff;font-size:10px;text-align:center;line-height:15px;opacity:0;transition:.15s;
+  }
+  .gimg:hover::after{opacity:1}
+  .gmain{flex:1;min-width:0}
+  .gname{font-weight:700;padding:5px 8px}
+  .gsub{color:var(--muted);font-size:11px;margin-top:3px;display:flex;gap:8px;align-items:center}
+  .gspawn{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:12px;flex:none}
+  .gspawn input{width:46px;text-align:center;padding:5px 2px}
+  .raw,.log{overflow:auto;scrollbar-width:thin;scrollbar-color:#2a3444 transparent}
+  .raw{height:150px;font-size:12px}
+  .raw-item{display:flex;gap:7px;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.04);color:#b9c5d6}
+  .raw-item .rt{color:#5f6d82;flex:none;font-variant-numeric:tabular-nums}
+  .raw-item .ru{color:var(--blue);flex:none;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .raw-item .rx{color:#d5dde9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .log{height:298px}
+  .log-item{
+    display:flex;gap:8px;align-items:baseline;padding:6px 0;font-size:12.5px;
+    border-bottom:1px dashed rgba(255,255,255,.05);
+  }
+  .log-item .lt{color:#5f6d82;flex:none;font-variant-numeric:tabular-nums}
+  .log-item .lm{
+    flex:none;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:700;
+    background:rgba(77,171,247,.12);color:#8ecbff;
+  }
+  .log-item.t-big .lm{background:rgba(255,107,107,.16);color:#ff9a9a}
+  .log-item.t-drop .lm{background:rgba(255,255,255,.06);color:#8b98ab}
+  .log-item.t-info .lm{background:rgba(177,151,252,.14);color:#c9b6ff}
+  .log-item .lx{color:#c3cedd;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .empty{color:#55627a;font-size:12px;padding:12px 0;text-align:center}
+  .overlay-line{display:flex;gap:7px;margin-bottom:9px}
+  .overlay-line input{direction:ltr;font-size:12px;color:#a9b7ca}
+  .tag{font-size:10.5px;color:#0d1219;background:var(--gold);border-radius:4px;padding:1px 5px;font-weight:700}
+  .footer{color:#4e5b70;font-size:11px;text-align:center;padding:0 20px 24px}
+
+  /* 自定义规则编辑器 */
+  .builder-wrap{max-width:1840px;margin:0 auto;padding:0 20px 18px}
+  .builder-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+  .builder-head h3{margin:0}
+  .builder-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .rule-list{display:flex;flex-direction:column;gap:8px}
+  .rule-item{
+    display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);
+    border-radius:10px;background:var(--panel2);flex-wrap:wrap;transition:.15s;
+  }
+  .rule-item:hover{border-color:#2b3a50}
+  .rule-item.disabled{opacity:.52}
+  .ri-order{
+    width:22px;height:22px;border-radius:50%;background:#1d2634;color:#8b98ab;
+    display:grid;place-items:center;font-size:11px;flex:none;font-variant-numeric:tabular-nums;
+  }
+  .ri-trigger,.ri-effect{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+  .ri-trigger{flex:1 1 300px}
+  .ri-effect{flex:1 1 330px}
+  .ri-arrow{color:var(--gold);font-weight:800;flex:none}
+  .ri-actions{display:flex;gap:4px;margin-left:auto}
+  .rule-item select{width:auto;padding:5px 7px;font-size:12px}
+  .rule-item .num{width:64px;padding:5px 4px}
+  .ri-ttype{width:84px!important}
+  .ri-gift{width:106px!important}
+  .ri-ecat{width:104px!important}
+  .ri-etype{width:118px!important}
+  .ri-keyword{width:86px;padding:5px 8px;font-size:12px}
+  .ri-unit{color:var(--muted);font-size:12px;min-width:16px;flex:none}
+  .ri-prefix{color:var(--muted);font-size:12px;flex:none}
+  .ri-exp{
+    font-size:10px;color:#ffb3b3;background:rgba(255,107,107,.1);
+    border:1px solid rgba(255,107,107,.3);border-radius:4px;padding:1px 4px;flex:none;
+  }
+  .ri-btn{
+    width:24px;height:24px;padding:0;border:1px solid var(--line);background:var(--panel);
+    border-radius:6px;color:var(--muted);font-size:12px;line-height:1;
+  }
+  .ri-btn:hover{color:var(--text);border-color:#33425a}
+  .ri-btn.danger:hover{color:#ff9a9a;border-color:rgba(255,107,107,.5)}
+  .ri-test{width:auto;padding:0 7px}
+  .rule-empty{color:#55627a;font-size:12px;text-align:center;padding:18px 0}
+  .switch.inline{margin:0}
+  .log-item.t-effect .lm{background:rgba(255,209,102,.12);color:#ffd98a}
+
+  @media (max-width:1380px){
+    main{grid-template-columns:320px minmax(380px,1fr)}
+    .c3{grid-column:1/-1;display:grid;grid-template-columns:1fr 380px}
+    .log{height:240px}
+  }
+  @media (max-width:920px){
+    main{grid-template-columns:1fr}
+    .c3{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    header{flex-wrap:wrap}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="logo">🩸</span>
+    <div><b>血染小镇</b><small>PTTR LIVE CONSOLE</small></div>
+  </div>
+  <div class="pills">
+    <span class="pill" id="pill-game"><i></i>游戏检测中…</span>
+    <span class="pill" id="pill-live"><i></i>已暂停</span>
+    <span class="pill" id="pill-queue"><i></i>排队 0</span>
+    <span class="pill" id="pill-rate"><i></i>本分钟 0/20</span>
+  </div>
+  <div class="hdr-actions">
+    <button class="btn ghost" id="btn-open-overlay">叠加层预览</button>
+    <button class="btn primary" id="btn-toggle">开始互动</button>
+    <button class="btn danger" id="btn-emergency">急停</button>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="stat"><span>弹幕总数</span><b id="st-danmaku">0</b></div>
+  <div class="stat"><span>点赞总数</span><b id="st-likes">0</b></div>
+  <div class="stat"><span>已召唤怪物</span><b id="st-spawned">0</b></div>
+  <div class="stat"><span>跳过 / 忽略</span><b id="st-dropped">0</b></div>
+  <div class="stat"><span>触发次数</span><b id="st-triggers">0</b></div>
+</div>
+
+<main>
+  <section class="col c1">
+    <div class="card">
+      <h3>实时事件流 <span class="hint">最近 40 条</span></h3>
+      <div class="raw" id="raw-list"><div class="empty">暂无事件，点下方模拟按钮试试</div></div>
+    </div>
+
+    <div class="card">
+      <h3>模拟事件 <span class="tag">M1</span></h3>
+      <label class="fld"><span>观众昵称</span>
+        <div class="row">
+          <input type="text" id="sim-user" value="小明" maxlength="16">
+          <button class="mini" id="btn-rand-user">随机</button>
+        </div>
+      </label>
+      <label class="fld"><span>弹幕内容（含「召唤」会触发关键词）</span>
+        <div class="row">
+          <input type="text" id="sim-text" value="召唤" maxlength="60">
+          <button class="btn small ghost" id="btn-send-danmaku">发送</button>
+        </div>
+      </label>
+      <label class="fld"><span>礼物</span>
+        <div class="row">
+          <select id="sim-gift"></select>
+          <input class="num" type="number" id="sim-gift-count" value="1" min="1" max="99">
+          <button class="btn small ghost" id="btn-send-gift">送礼</button>
+        </div>
+      </label>
+      <label class="fld"><span>点赞</span>
+        <div class="row">
+          <input class="num" type="number" id="sim-like-count" value="500" min="1" max="5000">
+          <button class="btn small ghost" id="btn-send-like">点赞</button>
+        </div>
+      </label>
+      <div class="row wrap">
+        <button class="btn ghost small" id="btn-stress">压力测试 20 条</button>
+        <button class="btn ghost small" id="btn-test-spawn">测试刷 1 只</button>
+        <button class="btn ghost small" id="btn-reset-stats">重置统计</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="col c2">
+    <div class="card" id="rules">
+      <h3>规则引擎 <span class="hint" id="save-hint">改动自动保存</span></h3>
+
+      <div class="rule">
+        <label class="switch"><input type="checkbox" data-path="danmaku.enabled"><i></i></label>
+        <div class="rule-body">
+          <div class="rule-title">弹幕累计</div>
+          <div class="rule-line">
+            每 <input class="num" type="number" min="1" max="500" data-path="danmaku.threshold" data-type="int"> 条弹幕
+            → 召唤 <input class="num" type="number" min="1" max="10" data-path="danmaku.spawn" data-type="int"> 只
+          </div>
+          <div class="hint">全场累计，谁凑满第 N 条，怪物头顶就挂谁的名字。</div>
+        </div>
+      </div>
+
+      <div class="rule">
+        <label class="switch"><input type="checkbox" data-path="keyword.enabled"><i></i></label>
+        <div class="rule-body">
+          <div class="rule-title">关键词召唤</div>
+          <div class="rule-line">
+            弹幕含 <input type="text" class="words" data-path="keyword.words" data-type="words" placeholder="召唤,刷怪">
+            → 每人每 <input class="num" type="number" min="5" max="600" data-path="keyword.cooldown" data-type="int"> 秒 1 次
+            ，召唤 <input class="num" type="number" min="1" max="10" data-path="keyword.spawn" data-type="int"> 只
+          </div>
+          <div class="hint">多个关键词用逗号分隔。给新人一个「立刻能玩」的入口。</div>
+        </div>
+      </div>
+
+      <div class="rule">
+        <label class="switch"><input type="checkbox" data-path="like.enabled"><i></i></label>
+        <div class="rule-body">
+          <div class="rule-title">点赞里程碑</div>
+          <div class="rule-line">
+            每 <input class="num" type="number" min="10" max="100000" data-path="like.milestone" data-type="int"> 赞
+            → 召唤 <input class="num" type="number" min="1" max="10" data-path="like.spawn" data-type="int"> 只
+          </div>
+          <div class="rule-line">
+            每 <input class="num" type="number" min="100" max="1000000" data-path="like.big_milestone" data-type="int"> 赞
+            → 怪潮额外 +<input class="num" type="number" min="1" max="10" data-path="like.big_spawn" data-type="int"> 只
+          </div>
+          <div class="hint">无成本互动，用来托住直播间的底噪，也让白嫖观众有参与感。</div>
+        </div>
+      </div>
+
+      <div class="rule">
+        <div class="rule-body">
+          <div class="rule-title">安全上限（防止卡顿 / 防刷）</div>
+          <div class="rule-line">
+            单次最多 <input class="num" type="number" min="1" max="10" data-path="caps.per_request" data-type="int"> 只 ·
+            每分钟最多 <input class="num" type="number" min="1" max="20" data-path="caps.per_minute" data-type="int"> 只 ·
+            同观众冷却 <input class="num" type="number" min="0" max="300" data-path="caps.per_user_cooldown" data-type="int"> 秒
+          </div>
+          <div class="rule-line">
+            排队上限 <input class="num" type="number" min="1" max="100" data-path="queue.max" data-type="int"> 条 ·
+            排队最长 <input class="num" type="number" min="5" max="300" data-path="queue.max_wait" data-type="int"> 秒
+          </div>
+          <div class="hint">超出上限会自动排队；排太久就跳过并记录，不会把游戏和画面打爆。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>礼物档位 <span class="hint">点图标上传自己的礼物截图</span></h3>
+      <div id="gift-list"></div>
+      <div class="hint" style="margin-top:8px">
+        召唤数 = 档位数量 × 礼物个数，单次最多 10 只。连击会自动合并成一条飘屏。
+      </div>
+    </div>
+  </section>
+
+  <section class="col c3">
+    <div class="card">
+      <h3>触发日志</h3>
+      <div class="log" id="log-list"><div class="empty">暂无触发记录</div></div>
+    </div>
+
+    <div class="card">
+      <h3>叠加层 / 直播伴侣</h3>
+      <div class="overlay-line">
+        <input type="text" id="overlay-url" readonly value="http://127.0.0.1:8761/overlay">
+        <button class="mini" id="btn-copy">复制</button>
+      </div>
+      <div class="row wrap">
+        <button class="btn ghost small" id="btn-open-overlay2">打开预览</button>
+        <button class="btn ghost small" id="btn-open-edit">编辑布局</button>
+      </div>
+      <div class="hint" style="margin-top:9px">
+        直播伴侣 → 添加素材 → 浏览器 → 粘贴上面的地址，画布 1920×1080，背景透明、不勾选交互。
+        位置用「编辑布局」在普通浏览器里拖好保存，直播端会自动同步。
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="builder-wrap">
+  <div class="card">
+    <div class="builder-head">
+      <h3>自定义规则 <span class="hint">从上到下匹配 · 命中第一条后不再往下</span></h3>
+      <div class="builder-tools">
+        <label class="switch inline" title="关闭后只走自定义规则"><input type="checkbox" id="default-rules-toggle"><i></i></label>
+        <span class="hint">默认玩法</span>
+        <button class="btn primary small" id="btn-add-rule">＋ 添加规则</button>
+      </div>
+    </div>
+    <div class="rule-list" id="rule-list"></div>
+    <div class="hint" style="margin-top:9px">
+      左：触发条件；右：触发效果。数值单位自动切换（秒 / 只 / 个 / 把 / 点）。
+      「实验」效果需要游戏内验证，失败会在触发日志里提示；「试」按钮可直接在游戏里试效果。
+    </div>
+  </div>
+</section>
+
+<div class="footer">M1 · 本地模拟事件源 · 抖音直播间接入在 M3 开启</div>
+
+<script>
+(function(){
+  var S = { state:null, lastEventId:0, rulesRev:-1, giftRev:-1, ruleRev:-1, saveTimer:null, polling:false };
+  var NAMES = ['小明','阿强','奶茶','铁头','夜猫','小鹿','老王','77'];
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+  function api(path, body){
+    var opt = body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {};
+    return fetch(path, opt).then(function(r){ return r.json(); });
+  }
+
+  // ---------- 轮询 ----------
+  function poll(){
+    if (S.polling) return;
+    S.polling = true;
+    api('/api/state?since=' + S.lastEventId).then(function(s){
+      if (!s || !s.ok) return;
+      var first = S.state === null;
+      S.state = s;
+      S.lastEventId = s.event_seq;
+      render(s, first);
+      if (s.events && s.events.length) prependLog(s.events);
+      renderRaw(s.raw || []);
+    }).catch(function(){
+      var p = $('pill-game');
+      p.className = 'pill bad';
+      p.innerHTML = '<i></i>控制台连接中断';
+    }).then(function(){
+      S.polling = false;
+      setTimeout(poll, 1000);
+    });
+  }
+
+  // ---------- 渲染 ----------
+  function render(s, first){
+    var mod = s.status.mod;
+    var pg = $('pill-game');
+    if (mod.online) {
+      if (mod.version && mod.version.indexOf('0.6') === 0) {
+        pg.className = 'pill ok';
+        pg.innerHTML = '<i></i>游戏已连接 · Mod v' + esc(mod.version) + ' · 场上 ' + mod.enemies + ' 只';
+      } else {
+        pg.className = 'pill bad';
+        pg.innerHTML = '<i></i>Mod 旧版 · 请重启游戏加载新版';
+      }
+    } else {
+      pg.className = 'pill bad';
+      pg.innerHTML = '<i></i>游戏未连接（先开游戏进关卡）';
+    }
+    var pl = $('pill-live');
+    if (s.status.paused) {
+      pl.className = 'pill';
+      pl.innerHTML = '<i></i>已暂停';
+    } else {
+      pl.className = 'pill live';
+      pl.innerHTML = '<i></i>互动进行中';
+    }
+    var pq = $('pill-queue');
+    pq.className = 'pill' + (s.status.queue ? ' live' : '');
+    pq.innerHTML = '<i></i>排队 ' + s.status.queue;
+    var pr = $('pill-rate');
+    pr.className = 'pill' + (s.status.per_min_used >= s.status.per_min_cap ? ' bad' : '');
+    pr.innerHTML = '<i></i>本分钟 ' + s.status.per_min_used + '/' + s.status.per_min_cap;
+
+    $('btn-toggle').textContent = s.status.paused ? '开始互动' : '暂停';
+
+    $('st-danmaku').innerHTML = s.stats.danmaku + '<em>' + s.stats.danmaku_cur + '/' + s.stats.danmaku_need + '</em>';
+    $('st-likes').innerHTML = s.stats.likes + '<em>' + s.stats.like_cur + '/' + s.stats.like_need + '</em>';
+    $('st-spawned').textContent = s.stats.spawned;
+    $('st-dropped').textContent = s.stats.dropped + ' / ' + s.stats.ignored;
+    $('st-triggers').textContent = s.stats.triggers;
+
+    if (s.config_rev !== S.rulesRev) {
+      renderRules(s.config);
+      S.rulesRev = s.config_rev;
+    }
+    if (s.config_rev !== S.giftRev) {
+      renderGifts(s.config, first);
+      fillGiftSelect(s.config);
+      S.giftRev = s.config_rev;
+    }
+    if (s.config_rev !== S.ruleRev) {
+      var rl = $('rule-list');
+      if (rl && !rl.contains(document.activeElement)) {
+        renderRulesList(s);
+        S.ruleRev = s.config_rev;
+      }
+    }
+    var drt = $('default-rules-toggle');
+    if (drt) drt.checked = !!s.config.default_rules_enabled;
+  }
+
+  function renderRules(cfg){
+    var els = document.querySelectorAll('#rules [data-path]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el === document.activeElement) continue;
+      var v = getPath(cfg, el.dataset.path);
+      if (el.type === 'checkbox') el.checked = !!v;
+      else if (Array.isArray(v)) el.value = v.join('，');
+      else el.value = v;
+    }
+  }
+
+  function renderGifts(cfg, force){
+    var box = $('gift-list');
+    if (!force && box.contains(document.activeElement)) return;
+    var html = '';
+    cfg.gift.tiers.forEach(function(t){
+      html += '<div class="gift-row" data-id="' + esc(t.id) + '">' +
+        '<label class="gimg" title="点击上传图片"><img src="' + esc(t.img) + '" alt="">' +
+        '<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"></label>' +
+        '<div class="gmain">' +
+          '<input type="text" class="gname" maxlength="12" value="' + esc(t.name) + '">' +
+          '<div class="gsub">参考价 ' + t.coin + ' 抖币 · 单个召唤 ' + t.spawn + ' 只</div>' +
+        '</div>' +
+        '<div class="gspawn">召唤 <input type="number" class="gspawn-in" min="1" max="10" value="' + t.spawn + '"> 只</div>' +
+      '</div>';
+    });
+    box.innerHTML = html;
+  }
+
+  // ---------- 自定义规则编辑器 ----------
+  function renderRulesList(s){
+    var box = $('rule-list');
+    if (!box) return;
+    var rules = s.config.custom_rules || [];
+    if (!rules.length) {
+      box.innerHTML = '<div class="rule-empty">还没有自定义规则。点右上角「添加规则」，或者直接沿用默认玩法。</div>';
+      return;
+    }
+    var html = '';
+    rules.forEach(function(r, i){ html += ruleRowHtml(r, i, s); });
+    box.innerHTML = html;
+  }
+
+  function ruleRowHtml(rule, idx, s){
+    var t = rule.trigger, e = rule.effect;
+    var gifts = s.config.gift.tiers || [];
+    var giftOpts = '<option value="any"' + (t.gift_id === 'any' ? ' selected' : '') + '>任意礼物</option>';
+    gifts.forEach(function(g){
+      giftOpts += '<option value="' + esc(g.id) + '"' + (t.gift_id === g.id ? ' selected' : '') + '>' + esc(g.name) + '</option>';
+    });
+
+    var trig = '<select class="ri-ttype">' +
+      optionHtml('gift', '礼物', t.type) +
+      optionHtml('like', '点赞', t.type) +
+      optionHtml('danmaku', '弹幕', t.type) +
+      optionHtml('keyword', '关键词', t.type) +
+      '</select>';
+
+    if (t.type === 'gift') {
+      trig += '<select class="ri-gift">' + giftOpts + '</select><span class="ri-prefix">×</span>' +
+        '<input class="num ri-count" type="number" min="1" max="99" value="' + t.count + '"><span class="ri-unit">个</span>';
+    } else if (t.type === 'like') {
+      trig += '<span class="ri-prefix">每</span><input class="num ri-count" type="number" min="10" max="100000" value="' + t.count + '"><span class="ri-unit">赞</span>';
+    } else if (t.type === 'danmaku') {
+      trig += '<span class="ri-prefix">每</span><input class="num ri-count" type="number" min="1" max="500" value="' + t.count + '"><span class="ri-unit">条</span>';
+    } else {
+      trig += '<input type="text" class="ri-keyword" maxlength="10" value="' + esc(t.keyword || '召唤') + '">' +
+        '<span class="ri-prefix">每人冷却</span><input class="num ri-count" type="number" min="5" max="600" value="' + t.count + '"><span class="ri-unit">秒</span>';
+    }
+
+    var cat = findCategory(s, e.category);
+    var cats = '';
+    s.effect_catalog.forEach(function(c){ cats += optionHtml(c.id, c.label, e.category); });
+    var opt = findEffect(cat, e.type);
+    var etypes = '';
+    cat.options.forEach(function(o){ etypes += optionHtml(o.id, o.label + (o.exp ? '（实验）' : ''), e.type); });
+
+    var eff = '<select class="ri-ecat">' + cats + '</select>' +
+      '<select class="ri-etype">' + etypes + '</select>' +
+      '<input class="num ri-value" type="number" min="' + opt.min + '" max="' + opt.max + '" value="' + e.value + '">' +
+      '<span class="ri-unit">' + esc(opt.unit) + '</span>' +
+      (opt.exp ? '<span class="ri-exp">实验</span>' : '');
+
+    return '<div class="rule-item' + (rule.enabled ? '' : ' disabled') + '" data-id="' + esc(rule.id) + '">' +
+      '<span class="ri-order">' + (idx + 1) + '</span>' +
+      '<label class="switch"><input class="ri-enabled" type="checkbox"' + (rule.enabled ? ' checked' : '') + '><i></i></label>' +
+      '<div class="ri-trigger">' + trig + '</div>' +
+      '<span class="ri-arrow">→</span>' +
+      '<div class="ri-effect">' + eff + '</div>' +
+      '<div class="ri-actions">' +
+        '<button class="ri-btn ri-up" title="上移">↑</button>' +
+        '<button class="ri-btn ri-down" title="下移">↓</button>' +
+        '<button class="ri-btn ri-test" title="直接在游戏里试效果">试</button>' +
+        '<button class="ri-btn danger ri-del" title="删除">×</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function optionHtml(value, label, current){
+    return '<option value="' + value + '"' + (value === current ? ' selected' : '') + '>' + label + '</option>';
+  }
+  function findCategory(s, id){
+    return s.effect_catalog.filter(function(c){ return c.id === id; })[0] || s.effect_catalog[0];
+  }
+  function findEffect(cat, id){
+    return cat.options.filter(function(o){ return o.id === id; })[0] || cat.options[0];
+  }
+  function ruleById(id){
+    if (!S.state) return null;
+    return (S.state.config.custom_rules || []).filter(function(r){ return r.id === id; })[0] || null;
+  }
+
+  function saveRules(){
+    if (!S.state) return;
+    var cfg = collectConfig();
+    cfg.custom_rules = S.state.config.custom_rules;
+    cfg.default_rules_enabled = S.state.config.default_rules_enabled;
+    $('save-hint').textContent = '保存中…';
+    api('/api/config', {config: cfg}).then(function(r){
+      if (r && r.ok) {
+        S.rulesRev = r.config_rev;
+        S.ruleRev = r.config_rev;
+        $('save-hint').textContent = '已保存 ' + new Date().toLocaleTimeString();
+      } else {
+        $('save-hint').textContent = '保存失败';
+      }
+    }).catch(function(){ $('save-hint').textContent = '保存失败'; });
+  }
+
+  $('rule-list').addEventListener('change', function(ev){
+    var row = ev.target.closest('.rule-item');
+    if (!row) return;
+    var rule = ruleById(row.dataset.id);
+    if (!rule) return;
+    var el = ev.target;
+
+    if (el.classList.contains('ri-enabled')) {
+      rule.enabled = el.checked;
+      row.classList.toggle('disabled', !rule.enabled);
+      saveRules();
+      return;
+    }
+    if (el.classList.contains('ri-ttype')) {
+      var defaults = {gift:1, like:500, danmaku:30, keyword:60};
+      rule.trigger.type = el.value;
+      rule.trigger.count = defaults[el.value] || 1;
+      renderRulesList(S.state);
+      saveRules();
+      return;
+    }
+    if (el.classList.contains('ri-gift')) {
+      rule.trigger.gift_id = el.value;
+      saveRules();
+      return;
+    }
+    if (el.classList.contains('ri-keyword')) {
+      rule.trigger.keyword = (el.value || '').trim().slice(0, 10) || '召唤';
+      el.value = rule.trigger.keyword;
+      saveRules();
+      return;
+    }
+    if (el.classList.contains('ri-count')) {
+      var ranges = {gift:[1,99], like:[10,100000], danmaku:[1,500], keyword:[5,600]};
+      var rg = ranges[rule.trigger.type] || [1, 999];
+      var n = parseInt(el.value || '0', 10) || rg[0];
+      rule.trigger.count = Math.max(rg[0], Math.min(rg[1], n));
+      el.value = rule.trigger.count;
+      saveRules();
+      return;
+    }
+    if (el.classList.contains('ri-ecat')) {
+      var c = findCategory(S.state, el.value);
+      rule.effect.category = c.id;
+      rule.effect.type = c.options[0].id;
+      rule.effect.value = c.options[0].min;
+      renderRulesList(S.state);
+      saveRules();
+      return;
+    }
+    if (el.classList.contains('ri-etype')) {
+      var c2 = findCategory(S.state, rule.effect.category);
+      var opt = findEffect(c2, el.value);
+      rule.effect.type = opt.id;
+      rule.effect.value = opt.min;
+      renderRulesList(S.state);
+      saveRules();
+      return;
+    }
+    if (el.classList.contains('ri-value')) {
+      var opt2 = findEffect(findCategory(S.state, rule.effect.category), rule.effect.type);
+      var v = parseInt(el.value || '0', 10) || opt2.min;
+      rule.effect.value = Math.max(opt2.min, Math.min(opt2.max, v));
+      el.value = rule.effect.value;
+      saveRules();
+      return;
+    }
+  });
+
+  $('rule-list').addEventListener('click', function(ev){
+    var row = ev.target.closest('.rule-item');
+    if (!row || !S.state) return;
+    var rule = ruleById(row.dataset.id);
+    if (!rule) return;
+    var rules = S.state.config.custom_rules;
+    var idx = rules.indexOf(rule);
+
+    if (ev.target.classList.contains('ri-up')) {
+      if (idx <= 0) return;
+      rules.splice(idx, 1); rules.splice(idx - 1, 0, rule);
+      renderRulesList(S.state); saveRules(); return;
+    }
+    if (ev.target.classList.contains('ri-down')) {
+      if (idx < 0 || idx >= rules.length - 1) return;
+      rules.splice(idx, 1); rules.splice(idx + 1, 0, rule);
+      renderRulesList(S.state); saveRules(); return;
+    }
+    if (ev.target.classList.contains('ri-del')) {
+      if (!confirm('删除这条规则？')) return;
+      rules.splice(idx, 1);
+      renderRulesList(S.state); saveRules(); return;
+    }
+    if (ev.target.classList.contains('ri-test')) {
+      api('/api/test_rule', {id: rule.id}).then(function(r){
+        if (!r.ok) alert(r.err || '测试失败（先点开始互动）');
+      });
+      return;
+    }
+  });
+
+  $('btn-add-rule').onclick = function(){
+    if (!S.state) return;
+    var rules = S.state.config.custom_rules;
+    if (rules.length >= 30) { alert('最多 30 条规则'); return; }
+    rules.push({
+      id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      enabled: true,
+      trigger: {type:'gift', gift_id:'any', count:1, keyword:'召唤'},
+      effect: {category:'spawn', type:'normal', value:1}
+    });
+    renderRulesList(S.state);
+    saveRules();
+  };
+
+  $('default-rules-toggle').addEventListener('change', function(ev){
+    if (!S.state) return;
+    S.state.config.default_rules_enabled = ev.target.checked;
+    saveRules();
+  });
+
+  function fillGiftSelect(cfg){
+    var sel = $('sim-gift');
+    var cur = sel.value;
+    var html = '';
+    cfg.gift.tiers.forEach(function(t){
+      html += '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>';
+    });
+    sel.innerHTML = html;
+    if (cur && cfg.gift.tiers.some(function(t){ return t.id === cur; })) sel.value = cur;
+  }
+
+  function prependLog(events){
+    var box = $('log-list');
+    var empty = box.querySelector('.empty');
+    if (empty) empty.remove();
+    var labels = {spawn:'召唤', big:'怪潮', drop:'跳过', info:'系统', effect:'效果'};
+    for (var i = events.length - 1; i >= 0; i--) {
+      var e = events[i];
+      var div = document.createElement('div');
+      div.className = 'log-item t-' + (e.type || 'info');
+      div.innerHTML = '<span class="lt">' + esc(e.time) + '</span>' +
+        '<span class="lm">' + (labels[e.type] || e.type) + '</span>' +
+        '<span class="lx">' + esc(e.user || '全场') + ' · ' + esc(e.reason || '') +
+        ' → ' + esc(e.msg || '') + '</span>';
+      box.prepend(div);
+    }
+    while (box.children.length > 80) box.lastChild.remove();
+  }
+
+  function renderRaw(list){
+    var box = $('raw-list');
+    if (!list.length) {
+      box.innerHTML = '<div class="empty">暂无事件，点下方模拟按钮试试</div>';
+      return;
+    }
+    var icons = {danmaku:'💬', gift:'🎁', like:'👍'};
+    var html = '';
+    list.slice(0, 12).forEach(function(r){
+      html += '<div class="raw-item"><span class="rt">' + esc(r.time) + '</span>' +
+        '<span class="ru">' + (icons[r.kind] || '·') + ' ' + esc(r.user) + '</span>' +
+        '<span class="rx">' + esc(r.text) + '</span></div>';
+    });
+    box.innerHTML = html;
+  }
+
+  // ---------- 配置 ----------
+  function getPath(obj, path){
+    return path.split('.').reduce(function(o, k){ return o == null ? undefined : o[k]; }, obj);
+  }
+  function setPath(obj, path, val){
+    var ks = path.split('.');
+    var o = obj;
+    for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]];
+    o[ks[ks.length - 1]] = val;
+  }
+  function scheduleSave(){
+    clearTimeout(S.saveTimer);
+    S.saveTimer = setTimeout(saveConfig, 350);
+    $('save-hint').textContent = '保存中…';
+  }
+  function collectConfig(){
+    var cfg = JSON.parse(JSON.stringify(S.state.config));
+    var els = document.querySelectorAll('#rules [data-path]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i], v;
+      if (el.type === 'checkbox') v = el.checked;
+      else v = el.value;
+      if (el.dataset.type === 'int') v = parseInt(v || '0', 10) || 0;
+      if (el.dataset.type === 'words') v = String(v).split(/[,，\s]+/).filter(Boolean).slice(0, 8);
+      setPath(cfg, el.dataset.path, v);
+    }
+    return cfg;
+  }
+  function saveConfig(){
+    if (!S.state) return;
+    var cfg = collectConfig();
+    api('/api/config', {config: cfg}).then(function(r){
+      if (r && r.ok) {
+        S.rulesRev = r.config_rev;
+        $('save-hint').textContent = '已保存 ' + new Date().toLocaleTimeString();
+      } else {
+        $('save-hint').textContent = '保存失败';
+      }
+    }).catch(function(){ $('save-hint').textContent = '保存失败'; });
+  }
+
+  // ---------- 模拟 ----------
+  function randomUser(){
+    return NAMES[Math.floor(Math.random() * NAMES.length)];
+  }
+  function currentUser(){
+    return ($('sim-user').value || '').trim() || '观众';
+  }
+  function simulate(payload){
+    return api('/api/simulate', payload).then(function(r){
+      if (!r.ok) alert(r.err || '模拟失败');
+    });
+  }
+
+  // ---------- 事件绑定 ----------
+  document.querySelectorAll('#rules [data-path]').forEach(function(el){
+    el.addEventListener('change', scheduleSave);
+  });
+
+  $('gift-list').addEventListener('change', function(ev){
+    var row = ev.target.closest('.gift-row');
+    if (!row || !S.state) return;
+    var tier = S.state.config.gift.tiers.filter(function(t){ return t.id === row.dataset.id; })[0];
+    if (!tier) return;
+    if (ev.target.classList.contains('gname')) {
+      tier.name = (ev.target.value || '').trim().slice(0, 12) || tier.name;
+      scheduleSave();
+    } else if (ev.target.classList.contains('gspawn-in')) {
+      tier.spawn = Math.max(1, Math.min(10, parseInt(ev.target.value || '1', 10) || 1));
+      scheduleSave();
+    }
+  });
+
+  $('gift-list').addEventListener('click', function(ev){
+    var label = ev.target.closest('.gimg');
+    if (!label) return;
+    var input = label.querySelector('input[type=file]');
+    if (input) input.click();
+  });
+
+  $('gift-list').addEventListener('change', function(ev){
+    if (ev.target.type !== 'file') return;
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    var row = ev.target.closest('.gift-row');
+    if (!row) return;
+    if (file.size > 3 * 1024 * 1024) { alert('图片请小于 3MB'); return; }
+    var fr = new FileReader();
+    fr.onload = function(){
+      api('/api/gift_image', {id: row.dataset.id, data_url: fr.result}).then(function(r){
+        if (!r.ok) alert(r.err || '上传失败');
+        poll();
+      });
+    };
+    fr.readAsDataURL(file);
+  });
+
+  $('btn-rand-user').onclick = function(){ $('sim-user').value = randomUser(); };
+  $('btn-send-danmaku').onclick = function(){
+    simulate({type:'danmaku', user:currentUser(), content:$('sim-text').value});
+  };
+  $('btn-send-gift').onclick = function(){
+    simulate({
+      type:'gift', user:currentUser(),
+      gift_id:$('sim-gift').value,
+      count:parseInt($('sim-gift-count').value || '1', 10)
+    });
+  };
+  $('btn-send-like').onclick = function(){
+    simulate({type:'like', user:currentUser(), count:parseInt($('sim-like-count').value || '1', 10)});
+  };
+  $('btn-stress').onclick = function(){
+    var n = 0;
+    var timer = setInterval(function(){
+      n++;
+      if (n > 20) { clearInterval(timer); return; }
+      var r = Math.random();
+      var user = randomUser();
+      if (r < 0.55) {
+        simulate({type:'danmaku', user:user, content: Math.random() < 0.3 ? '召唤' : '666'});
+      } else if (r < 0.82) {
+        var tiers = S.state ? S.state.config.gift.tiers : [];
+        if (tiers.length) {
+          simulate({type:'gift', user:user, gift_id:tiers[Math.floor(Math.random()*tiers.length)].id, count:1+Math.floor(Math.random()*3)});
+        }
+      } else {
+        simulate({type:'like', user:user, count:100+Math.floor(Math.random()*500)});
+      }
+    }, 160);
+  };
+  $('btn-test-spawn').onclick = function(){ api('/api/control', {action:'test_spawn'}).then(poll); };
+  $('btn-reset-stats').onclick = function(){
+    if (!confirm('清空弹幕 / 点赞 / 召唤统计？')) return;
+    api('/api/control', {action:'reset_stats'}).then(poll);
+  };
+
+  $('btn-toggle').onclick = function(){
+    if (!S.state) return;
+    var action = S.state.status.paused ? 'start' : 'pause';
+    api('/api/control', {action:action}).then(function(){
+      $('log-list').innerHTML = '';
+      poll();
+    });
+  };
+  $('btn-emergency').onclick = function(){
+    if (!confirm('急停：立刻暂停互动并清空排队，确定？')) return;
+    api('/api/control', {action:'emergency'}).then(poll);
+  };
+
+  $('btn-open-overlay').onclick = function(){ window.open('/overlay', '_blank'); };
+  $('btn-open-overlay2').onclick = function(){ window.open('/overlay', '_blank'); };
+  $('btn-open-edit').onclick = function(){ window.open('/overlay?edit=1', '_blank'); };
+  $('btn-copy').onclick = function(){
+    var text = $('overlay-url').value;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(function(){ $('btn-copy').textContent = '已复制'; });
+    } else {
+      $('overlay-url').select(); document.execCommand('copy'); $('btn-copy').textContent = '已复制';
+    }
+    setTimeout(function(){ $('btn-copy').textContent = '复制'; }, 1500);
+  };
+
+  poll();
+})();
+</script>
+</body>
+</html>
